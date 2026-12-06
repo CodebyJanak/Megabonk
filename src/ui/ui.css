@@ -1,0 +1,33 @@
+.hidden { display: none !important; }
+
+#levelup {
+  position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  background: rgba(5, 8, 12, .72); text-align: center;
+}
+#levelup h2 { font-size: clamp(32px, 6vw, 56px); letter-spacing: .12em; color: var(--accent); text-shadow: 0 3px 0 #b3590a; }
+#levelup .cards { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; padding: 0 12px; }
+#levelup .card {
+  width: 200px; min-height: 230px; margin: 0; padding: 18px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  color: #fff; background: linear-gradient(#27323f, #151c24); border: 2px solid #3d4b5c; border-radius: 12px; box-shadow: 0 6px 0 #0a0e13;
+  font-size: 14px; font-weight: 400; cursor: pointer; transition: transform .1s, border-color .1s;
+}
+#levelup .card:hover { transform: translateY(-4px); border-color: var(--accent); }
+#levelup .card .key { font-size: 12px; opacity: .6; letter-spacing: .1em; }
+#levelup .card .icon { font-size: 54px; line-height: 1.1; }
+#levelup .card .name { font-size: 18px; font-weight: 800; color: var(--accent); }
+#levelup .card .lvl { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #0b0f14; }
+#levelup .card .lvl.new { background: #1fbf7a; color: #04180d; font-weight: 800; }
+#levelup .card .desc { opacity: .85; line-height: 1.4; }
+#levelup .hint { opacity: .6; font-size: 13px; letter-spacing: .08em; }
+
+#bossbar { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); width: min(460px, 80vw); z-index: 5; pointer-events: none; text-align: center; text-shadow: 0 1px 3px #000; }
+#bossbar .name { font-weight: 800; letter-spacing: .2em; font-size: 13px; color: #ff6b81; }
+#bossbar .track { height: 14px; background: rgba(0,0,0,.6); border: 2px solid #000; border-radius: 7px; overflow: hidden; margin-top: 3px; }
+#bossbar .fill { height: 100%; width: 100%; background: linear-gradient(#ff4d6d, #a3112b); }
+
+#toast {
+  position: fixed; top: 22%; left: 50%; transform: translate(-50%, 0); z-index: 6; pointer-events: none;
+  font-size: clamp(22px, 4vw, 40px); font-weight: 800; letter-spacing: .12em; color: #fff; text-shadow: 0 3px 0 #000, 0 0 20px rgba(255,80,80,.6);
+  opacity: 0; transition: opacity .3s;
+}
+#toast.show { opacity: 1; }

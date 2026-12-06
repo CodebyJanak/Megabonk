@@ -1,21 +1,34 @@
 import * as THREE from 'three';
 import { Input } from './input.js';
-import { World, heightAt } from '../world/world.js';
+import { World, heightAt, ARENA_RADIUS } from '../world/world.js';
 import { Player } from '../entities/player.js';
 import { PlayerState } from '../entities/state.js';
-import { EnemyManager } from '../entities/enemies.js';
+import { EnemyManager, ENEMY_TYPES } from '../entities/enemies.js';
 import { PickupManager } from '../entities/pickups.js';
 import { WeaponSystem } from '../entities/weapons.js';
+import { UI } from '../ui/ui.js';
 
 const $ = (id) => document.getElementById(id);
+
+const BOSS_INTERVAL = 180; // seconds between bosses
+const WIN_TIME = 600; // survive this long to win
+
+// Boss registered here so enemies.js stays generic.
+ENEMY_TYPES.boss = { hp: 1400, speed: 3.6, dmg: 24, r: 2.2, scale: 3.6, color: 0xb01030, xp: 40 };
+
+const fmt = (t) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString().padStart(2, '0')}`;
 
 export class Game {
   constructor(canvas) {
     this.canvas = canvas;
     this.paused = true;
+    this.modal = false; // true while the level-up picker is open
     this.dead = false;
     this.time = 0;
-    this.onLevelUp = null; // Phase 3: opens the card picker
+    this.passives = {};
+    this.boss = null;
+    this.bossCount = 0;
+    this.nextBossAt = BOSS_INTERVAL;
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -33,8 +46,10 @@ export class Game {
     this.enemies = new EnemyManager(this);
     this.pickups = new PickupManager(this);
     this.weapons = new WeaponSystem(this);
+    this.ui = new UI(this);
+    this.onLevelUp = () => this.ui.queueLevelUp();
 
-    // update order matters: player first, then things that react to its position
+    // update order: player first, then things that react to its position
     this.systems = [this.player, this.state, this.enemies, this.weapons, this.pickups];
 
     this.hud = {
@@ -62,23 +77,52 @@ export class Game {
 
   frame() {
     const dt = Math.min(this.clock.getDelta(), 1 / 20);
-    if (!this.paused) {
+    if (!this.paused && !this.modal) {
       this.time += dt;
       for (const s of this.systems) s.update(dt, this);
       this.world.update(dt, this);
+      this.updateBoss();
       this.updateHud(dt);
+      if (!this.dead && this.time >= WIN_TIME) this.end('YOU SURVIVED', '#6dffc0');
     }
+    this.ui.update(dt);
     this.input.endFrame();
     this.renderer.render(this.scene, this.camera);
   }
 
-  gameOver() {
+  updateBoss() {
+    if (this.boss?.dead) {
+      this.boss = null;
+      this.ui.toast('BRUTE KING DEFEATED');
+    }
+    if (!this.boss && this.time >= this.nextBossAt) this.spawnBoss();
+  }
+
+  spawnBoss() {
+    const p = this.player.position;
+    const a = Math.random() * Math.PI * 2;
+    let x = p.x + Math.cos(a) * 32, z = p.z + Math.sin(a) * 32;
+    const d = Math.hypot(x, z);
+    if (d > ARENA_RADIUS - 4) { x *= (ARENA_RADIUS - 4) / d; z *= (ARENA_RADIUS - 4) / d; }
+    this.enemies.spawn('boss', x, z, 1 + this.bossCount * 0.8);
+    this.boss = this.enemies.list[this.enemies.list.length - 1];
+    this.bossCount++;
+    this.nextBossAt += BOSS_INTERVAL;
+    this.ui.toast('THE BRUTE KING APPROACHES');
+  }
+
+  gameOver() { this.end('YOU GOT BONKED', '#ff5a5a'); }
+
+  end(title, color) {
     if (this.dead) return;
     this.dead = true;
     this.paused = true;
     document.exitPointerLock();
-    const m = Math.floor(this.time / 60), s = Math.floor(this.time % 60).toString().padStart(2, '0');
-    $('go-stats').textContent = `Survived ${m}:${s}  |  Level ${this.state.level}  |  ${this.state.kills} kills`;
+    this.ui.hideAll();
+    const h = document.querySelector('#gameover h1');
+    h.textContent = title;
+    h.style.color = color;
+    $('go-stats').textContent = `Time ${fmt(this.time)}  |  Level ${this.state.level}  |  ${this.state.kills} kills`;
     $('gameover').classList.remove('hidden');
   }
 
@@ -95,8 +139,7 @@ export class Game {
     h.speed.textContent = Math.hypot(v.x, v.z).toFixed(1) + ' m/s';
     h.level.textContent = 'LV ' + st.level;
     h.kills.textContent = st.kills + ' kills';
-    const m = Math.floor(this.time / 60), s = Math.floor(this.time % 60).toString().padStart(2, '0');
-    h.time.textContent = `${m}:${s}`;
+    h.time.textContent = fmt(this.time);
     h.hpFill.style.width = (st.hp / st.maxHp) * 100 + '%';
     h.hpText.textContent = `${Math.ceil(st.hp)} / ${st.maxHp}`;
     h.xpFill.style.width = (st.xp / st.xpToNext) * 100 + '%';

@@ -1,15 +1,21 @@
 import * as THREE from 'three';
 
 const MAX_PROJ = 160;
+const MAX_BLADES = 8;
+export const MAX_LEVEL = 5;
+
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
+const _e = new THREE.Euler();
 
-/** Data-driven weapon definitions. Level scaling lives in stats(). Phase 3 adds more + a picker. */
+/** Data-driven weapon definitions. stats(level) returns the numbers used when firing. */
 export const WEAPONS = {
   bolt: {
-    name: 'Magic Bolt',
+    name: 'Magic Bolt', icon: '🔮',
+    desc: 'Fires bolts at the nearest enemy.',
+    up: 'Faster fire and more damage. Extra bolts and pierce at higher levels.',
     stats: (lv) => ({
       cooldown: Math.max(0.25, 0.75 - 0.06 * (lv - 1)),
       damage: 12 + 5 * (lv - 1),
@@ -19,13 +25,21 @@ export const WEAPONS = {
     }),
   },
   shockwave: {
-    name: 'Bonk Ring',
+    name: 'Bonk Ring', icon: '💥',
+    desc: 'Pulses a damaging knockback ring around you.',
+    up: 'Bigger ring, more damage, faster pulses.',
     stats: (lv) => ({
       cooldown: Math.max(1.0, 2.4 - 0.18 * (lv - 1)),
       damage: 14 + 6 * (lv - 1),
       radius: 6 + 0.8 * (lv - 1),
       knock: 9,
     }),
+  },
+  orbit: {
+    name: 'Orbit Blades', icon: '🌀',
+    desc: 'Blades spin around you and shred whatever they touch.',
+    up: 'More blades and more damage.',
+    stats: (lv) => ({ count: Math.min(MAX_BLADES, 1 + lv), damage: 8 + 4 * (lv - 1), radius: 3.2 + 0.2 * (lv - 1), speed: 3.4 }),
   },
 };
 
@@ -35,27 +49,32 @@ export class WeaponSystem {
     this.owned = {}; // id -> { level, timer }
     this.projectiles = [];
     this.rings = [];
+    this.orbitAngle = 0;
 
-    const geo = new THREE.SphereGeometry(0.28, 8, 6);
-    this.projMesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0x66ccff }), MAX_PROJ);
+    this.projMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 8, 6), new THREE.MeshBasicMaterial({ color: 0x66ccff }), MAX_PROJ);
     this.projMesh.count = 0;
     this.projMesh.frustumCulled = false;
     game.scene.add(this.projMesh);
 
+    this.bladeMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.5, 0).scale(0.5, 0.35, 1.3), new THREE.MeshBasicMaterial({ color: 0xff6bd6 }), MAX_BLADES);
+    this.bladeMesh.count = 0;
+    this.bladeMesh.frustumCulled = false;
+    game.scene.add(this.bladeMesh);
+
     this.ringGeo = new THREE.RingGeometry(0.92, 1, 48).rotateX(-Math.PI / 2);
 
-    this.add('bolt');
-    this.add('shockwave');
+    this.add('bolt'); // starting weapon; others come from level-up picks
   }
 
   add(id) {
-    if (this.owned[id]) this.owned[id].level++;
+    if (this.owned[id]) this.owned[id].level = Math.min(MAX_LEVEL, this.owned[id].level + 1);
     else this.owned[id] = { level: 1, timer: 0.3 };
   }
 
   update(dt, game) {
     const st = game.state;
     for (const [id, w] of Object.entries(this.owned)) {
+      if (id === 'orbit') continue;
       const s = WEAPONS[id].stats(w.level);
       w.timer -= dt;
       if (w.timer > 0) continue;
@@ -63,6 +82,7 @@ export class WeaponSystem {
       else if (id === 'shockwave' && this.fireRing(s, st)) w.timer = s.cooldown * st.cooldownMult;
       else w.timer = 0.1; // nothing in range, retry soon
     }
+    this.updateOrbit(dt);
     this.updateProjectiles(dt);
     this.updateRings(dt);
   }
@@ -72,10 +92,9 @@ export class WeaponSystem {
     const target = this.game.enemies.nearest(pp.x, pp.z, s.range);
     if (!target) return false;
     const baseAng = Math.atan2(target.z - pp.z, target.x - pp.x);
-    const spread = 0.18;
     for (let i = 0; i < s.count; i++) {
       if (this.projectiles.length >= MAX_PROJ) break;
-      const a = baseAng + (i - (s.count - 1) / 2) * spread;
+      const a = baseAng + (i - (s.count - 1) / 2) * 0.18;
       this.projectiles.push({
         x: pp.x, y: pp.y + 1.1, z: pp.z,
         vx: Math.cos(a) * s.speed, vz: Math.sin(a) * s.speed,
@@ -114,6 +133,34 @@ export class WeaponSystem {
       this.projMesh.setMatrixAt(i, _m.compose(_p.set(pr.x, pr.y, pr.z), _q.identity(), _s.setScalar(1)));
     }
     this.projMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  updateOrbit(dt) {
+    const w = this.owned.orbit;
+    if (!w) return;
+    const game = this.game;
+    const s = WEAPONS.orbit.stats(w.level);
+    const dmg = s.damage * game.state.damageMult;
+    const pp = game.player.position;
+    const now = game.time;
+    this.orbitAngle += s.speed * dt;
+    this.bladeMesh.count = s.count;
+    for (let i = 0; i < s.count; i++) {
+      const a = this.orbitAngle + (i * Math.PI * 2) / s.count;
+      const bx = pp.x + Math.cos(a) * s.radius;
+      const bz = pp.z + Math.sin(a) * s.radius;
+      const by = pp.y + 1.0;
+      this.bladeMesh.setMatrixAt(i, _m.compose(_p.set(bx, by, bz), _q.setFromEuler(_e.set(0, -a, 0)), _s.setScalar(1)));
+      for (const e of game.enemies.list) {
+        if (e.dead || e.orbitCd > now) continue;
+        const r = e.r + 0.7;
+        if ((e.x - bx) ** 2 + (e.z - bz) ** 2 < r * r && by < e.y + e.scale * 1.8 + 0.3) {
+          game.enemies.damage(e, dmg, pp.x, pp.z, 5);
+          e.orbitCd = now + 0.4;
+        }
+      }
+    }
+    this.bladeMesh.instanceMatrix.needsUpdate = true;
   }
 
   fireRing(s, st) {
