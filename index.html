@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Megabonk Web</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="hud">
+      <div id="hud-stats">
+        <span id="hud-speed">0.0 m/s</span>
+        <span id="hud-fps">0 fps</span>
+      </div>
+    </div>
+
+    <div id="overlay">
+      <h1>MEGABONK<span>WEB</span></h1>
+      <p class="tag">Survive. Slide. Bonk.</p>
+      <button id="play">Click to Play</button>
+      <ul class="controls">
+        <li><b>WASD</b> move</li>
+        <li><b>Mouse</b> look</li>
+        <li><b>Space</b> jump (hold to bunny hop)</li>
+        <li><b>Shift / Ctrl</b> slide (go downhill for speed)</li>
+        <li><b>Esc</b> pause</li>
+      </ul>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

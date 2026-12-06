@@ -1,0 +1,29 @@
+:root {
+  --accent: #ffcc33;
+  --bg: #0b0f14;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: #fff; font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud-stats { position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; font-size: 14px; text-shadow: 0 1px 3px #000; opacity: .85; }
+
+#overlay {
+  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(ellipse at center, rgba(10,14,20,.78), rgba(5,7,10,.95));
+  z-index: 10; text-align: center;
+}
+#overlay.hidden { display: none; }
+#overlay h1 { font-size: clamp(40px, 9vw, 96px); letter-spacing: .06em; color: var(--accent); text-shadow: 0 4px 0 #b3590a, 0 0 30px rgba(255,170,0,.35); }
+#overlay h1 span { color: #fff; font-size: .45em; margin-left: .35em; letter-spacing: .3em; text-shadow: none; }
+#overlay .tag { opacity: .7; letter-spacing: .15em; text-transform: uppercase; font-size: 13px; }
+#play {
+  margin-top: 8px; padding: 14px 40px; font-size: 20px; font-weight: 800; cursor: pointer;
+  color: #1a1000; background: var(--accent); border: 0; border-radius: 10px; box-shadow: 0 5px 0 #b3590a;
+  transition: transform .08s, box-shadow .08s;
+}
+#play:hover { transform: translateY(-1px); }
+#play:active { transform: translateY(4px); box-shadow: 0 1px 0 #b3590a; }
+.controls { list-style: none; margin-top: 18px; font-size: 14px; line-height: 1.9; opacity: .8; }
+.controls b { display: inline-block; min-width: 96px; text-align: right; margin-right: 10px; color: var(--accent); }
