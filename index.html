@@ -14,6 +14,15 @@
         <span id="hud-speed">0.0 m/s</span>
         <span id="hud-fps">0 fps</span>
       </div>
+      <div id="hud-top">
+        <span id="hud-level">LV 1</span>
+        <span id="hud-time">0:00</span>
+        <span id="hud-kills">0 kills</span>
+      </div>
+      <div id="hud-bars">
+        <div id="hpbar"><div id="hpfill"></div><span id="hptext">100 / 100</span></div>
+        <div id="xpbar"><div id="xpfill"></div></div>
+      </div>
     </div>
 
     <div id="overlay">
@@ -26,7 +35,14 @@
         <li><b>Space</b> jump (hold to bunny hop)</li>
         <li><b>Shift / Ctrl</b> slide (go downhill for speed)</li>
         <li><b>Esc</b> pause</li>
+        <li>Weapons fire automatically. Grab the green gems.</li>
       </ul>
+    </div>
+
+    <div id="gameover" class="hidden">
+      <h1>YOU GOT BONKED</h1>
+      <p id="go-stats"></p>
+      <button id="restart">Try Again</button>
     </div>
 
     <script type="module" src="/src/main.js"></script>
