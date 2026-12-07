@@ -1,0 +1,16 @@
+.menu { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 6px; }
+.menu .chars { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.menu.locked .chars { display: none; }
+.menu .char {
+  width: 150px; margin: 0; padding: 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  color: #fff; background: #151c24; border: 2px solid #3d4b5c; border-radius: 12px; box-shadow: none;
+  font-size: 13px; font-weight: 400; cursor: pointer;
+}
+.menu .char:hover { transform: none; border-color: #7a8ca3; }
+.menu .char.sel { border-color: var(--accent); background: #232b36; }
+.menu .char .swatch { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #000; }
+.menu .char .name { font-size: 16px; font-weight: 800; color: var(--accent); }
+.menu .char .desc { opacity: .8; line-height: 1.35; }
+.menu .settings { display: flex; gap: 22px; font-size: 13px; opacity: .85; flex-wrap: wrap; justify-content: center; }
+.menu .settings label { display: flex; align-items: center; gap: 8px; }
+.menu .settings input { width: 120px; accent-color: var(--accent); }
