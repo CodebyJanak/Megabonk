@@ -1,0 +1,15 @@
+.menu .stats { font-size: 15px; font-weight: 700; display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+.menu .stats .coins { color: var(--accent); }
+.menu.locked .shop, .menu.locked .stats { display: none; }
+.menu .shop { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.menu .upbtn {
+  margin: 0; padding: 8px 12px; min-width: 150px; display: flex; flex-direction: column; gap: 2px; align-items: center;
+  color: #fff; background: #151c24; border: 2px solid #3d4b5c; border-radius: 10px; box-shadow: none; font-size: 12px; font-weight: 400; cursor: pointer;
+}
+.menu .upbtn:hover { transform: none; border-color: var(--accent); }
+.menu .upbtn b { font-size: 14px; color: var(--accent); }
+.menu .upbtn.poor, .menu .upbtn.max { opacity: .5; cursor: default; }
+.menu .upbtn.poor:hover, .menu .upbtn.max:hover { border-color: #3d4b5c; }
+.menu .char.lock { opacity: .65; }
+.menu .char.no { animation: nope .3s; border-color: #ff5a5a; }
+@keyframes nope { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
