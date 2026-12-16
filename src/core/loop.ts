@@ -1,6 +1,7 @@
 export interface FixedLoopOptions {
   fixedStep?: number;
   maxDeltaSeconds?: number;
+  onFrameStart?(frameDt: number): void;
   onFixed(dt: number): void;
   onRender(alpha: number, frameDt: number): void;
 }
@@ -8,6 +9,7 @@ export interface FixedLoopOptions {
 export class FixedLoop {
   readonly fixedStep: number;
   readonly maxDeltaSeconds: number;
+  private readonly onFrameStart?: (frameDt: number) => void;
   private readonly onFixed: (dt: number) => void;
   private readonly onRender: (alpha: number, frameDt: number) => void;
   private accumulator = 0;
@@ -16,6 +18,7 @@ export class FixedLoop {
   constructor(options: FixedLoopOptions) {
     this.fixedStep = options.fixedStep ?? 1 / 60;
     this.maxDeltaSeconds = options.maxDeltaSeconds ?? 0.25;
+    this.onFrameStart = options.onFrameStart;
     this.onFixed = options.onFixed;
     this.onRender = options.onRender;
   }
@@ -33,6 +36,7 @@ export class FixedLoop {
       return;
     }
 
+    this.onFrameStart?.(deltaSeconds);
     const clamped = Math.min(deltaSeconds, this.maxDeltaSeconds);
     this.accumulator += clamped * this._timeScale;
 

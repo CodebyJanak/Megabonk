@@ -11,6 +11,7 @@ describe('InputState', () => {
     expect(DEFAULT_BINDINGS.slide).toContain('ShiftLeft');
     expect(DEFAULT_BINDINGS.interact).toContain('KeyE');
     expect(DEFAULT_BINDINGS.pause).toContain('Escape');
+    expect(DEFAULT_BINDINGS.reset).toContain('KeyR');
     expect(DEFAULT_BINDINGS.toggleDebug).toContain('Backquote');
   });
 

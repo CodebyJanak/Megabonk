@@ -61,6 +61,25 @@ describe('FixedLoop', () => {
     expect(onFixed).not.toHaveBeenCalled();
   });
 
+  it('calls onFrameStart once per frame before fixed steps', () => {
+    const order: string[] = [];
+    const onFrameStart = vi.fn(() => order.push('frame'));
+    const onFixed = vi.fn(() => order.push('fixed'));
+    const loop = new FixedLoop({ onFrameStart, onFixed, onRender: vi.fn() });
+    loop.advance(1 / 30);
+    expect(onFrameStart).toHaveBeenCalledTimes(1);
+    expect(onFrameStart).toHaveBeenCalledWith(1 / 30);
+    expect(order).toEqual(['frame', 'fixed', 'fixed']);
+  });
+
+  it('does not call onFrameStart for invalid deltas', () => {
+    const onFrameStart = vi.fn();
+    const loop = new FixedLoop({ onFrameStart, onFixed: vi.fn(), onRender: vi.fn() });
+    loop.advance(-1);
+    loop.advance(Number.NaN);
+    expect(onFrameStart).not.toHaveBeenCalled();
+  });
+
   it('supports custom step and speed', () => {
     const onFixed = vi.fn();
     const loop = new FixedLoop({ onFixed, onRender: vi.fn(), fixedStep: 0.1 });

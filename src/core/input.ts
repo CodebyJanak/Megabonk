@@ -7,6 +7,7 @@ export type Action =
   | 'slide'
   | 'interact'
   | 'pause'
+  | 'reset'
   | 'toggleDebug';
 
 export const DEFAULT_BINDINGS: Record<Action, string[]> = {
@@ -18,6 +19,7 @@ export const DEFAULT_BINDINGS: Record<Action, string[]> = {
   slide: ['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'KeyC'],
   interact: ['KeyE'],
   pause: ['Escape'],
+  reset: ['KeyR'],
   toggleDebug: ['Backquote'],
 };
 
