@@ -8,7 +8,10 @@ export type Action =
   | 'interact'
   | 'pause'
   | 'reset'
-  | 'toggleDebug';
+  | 'toggleDebug'
+  | 'card1'
+  | 'card2'
+  | 'card3';
 
 export const DEFAULT_BINDINGS: Record<Action, string[]> = {
   forward: ['KeyW', 'ArrowUp'],
@@ -21,6 +24,9 @@ export const DEFAULT_BINDINGS: Record<Action, string[]> = {
   pause: ['Escape'],
   reset: ['KeyR'],
   toggleDebug: ['Backquote'],
+  card1: ['Digit1', 'Numpad1'],
+  card2: ['Digit2', 'Numpad2'],
+  card3: ['Digit3', 'Numpad3'],
 };
 
 const ACTIONS = Object.keys(DEFAULT_BINDINGS) as Action[];

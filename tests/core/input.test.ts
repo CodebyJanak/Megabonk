@@ -13,6 +13,9 @@ describe('InputState', () => {
     expect(DEFAULT_BINDINGS.pause).toContain('Escape');
     expect(DEFAULT_BINDINGS.reset).toContain('KeyR');
     expect(DEFAULT_BINDINGS.toggleDebug).toContain('Backquote');
+    expect(DEFAULT_BINDINGS.card1).toContain('Digit1');
+    expect(DEFAULT_BINDINGS.card2).toContain('Digit2');
+    expect(DEFAULT_BINDINGS.card3).toContain('Digit3');
   });
 
   it('tracks down state per action', () => {

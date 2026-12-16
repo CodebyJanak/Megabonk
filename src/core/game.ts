@@ -14,6 +14,8 @@ import {
   type PlayerInput,
   type PlayerState,
 } from '../sim/player';
+import { chooseCard, createRun, stepRun, type RunState } from '../sim/run';
+import type { GameEvent } from '../sim/events';
 import { createWorld } from '../world/terrain';
 import type { BiomeId, World } from '../world/types';
 
@@ -24,6 +26,7 @@ export interface GameState {
   biome: BiomeId;
   player: PlayerState;
   camera: CameraState;
+  run: RunState;
 }
 
 export interface GameDeps {
@@ -54,7 +57,9 @@ export class Game {
     slideHeld: false,
   };
   private pendingJump = false;
-  private resetRequested = false;
+  private pendingCard: number | null = null;
+  private paused = false;
+  private readonly runSeed: number;
 
   constructor(deps: GameDeps = {}) {
     this.input = deps.input ?? new InputState();
@@ -65,13 +70,16 @@ export class Game {
     this.config = deps.moveConfig ?? createMoveConfig();
     this.onRender = deps.onRender;
     this.lookSensitivity = deps.lookSensitivity;
+    this.runSeed = deps.seed ?? this.world.seed;
+    const player = createPlayer(this.world, this.config);
     this.state = {
       elapsed: 0,
       tick: 0,
       worldSeed: this.world.seed,
       biome: this.world.biome,
-      player: createPlayer(this.world, this.config),
+      player,
       camera: { ...DEFAULT_CAMERA },
+      run: createRun(this.runSeed, player),
     };
 
     this.loop = new FixedLoop({
@@ -93,30 +101,53 @@ export class Game {
     this.input.consumeMouseDelta();
 
     if (this.input.wasPressed('pause')) {
-      this.loop.setTimeScale(this.loop.timeScale === 0 ? 1 : 0);
+      this.paused = !this.paused;
+      this.pendingCard = null;
     }
     if (this.input.wasPressed('toggleDebug')) {
       this.debugVisible = !this.debugVisible;
     }
     if (this.input.wasPressed('reset')) {
-      this.resetRequested = true;
+      this.restart();
     }
 
-    this.pendingJump = this.pendingJump || this.input.wasPressed('jump');
+    let selectedCard: number | null = null;
+    if (this.input.wasPressed('card1')) {
+      selectedCard = 0;
+    } else if (this.input.wasPressed('card2')) {
+      selectedCard = 1;
+    } else if (this.input.wasPressed('card3')) {
+      selectedCard = 2;
+    }
+    if (selectedCard !== null) {
+      if (this.state.run.phase === 'levelup') {
+        this.chooseCard(selectedCard);
+      } else if (this.state.run.phase === 'playing' && !this.paused) {
+        this.pendingCard = selectedCard;
+      }
+    }
+
+    if (
+      this.state.run.phase === 'playing' &&
+      !this.paused &&
+      this.input.wasPressed('jump')
+    ) {
+      this.pendingJump = true;
+    }
     this.frameInput = {
       moveX: (this.input.isDown('right') ? 1 : 0) - (this.input.isDown('left') ? 1 : 0),
       moveZ: (this.input.isDown('forward') ? 1 : 0) - (this.input.isDown('back') ? 1 : 0),
       jumpPressed: false,
       slideHeld: this.input.isDown('slide'),
     };
+    this.syncTimeScale();
     this.input.endFrame();
   }
 
   fixedUpdate(dt: number): void {
-    if (this.resetRequested) {
-      this.state.player = createPlayer(this.world, this.config);
-      this.pendingJump = false;
-      this.resetRequested = false;
+    if (this.state.run.phase !== 'playing') {
+      this.syncTimeScale();
+      return;
     }
 
     const jumpPressed = this.pendingJump;
@@ -131,7 +162,49 @@ export class Game {
       this.state.camera.yaw,
     );
 
-    this.state.tick += 1;
-    this.state.elapsed += dt;
+    stepRun(this.state.run, this.state.player, dt, this.world);
+    this.state.tick = this.state.run.tick;
+    this.state.elapsed = this.state.run.elapsed;
+
+    if (this.pendingCard !== null) {
+      const selected = this.pendingCard;
+      this.pendingCard = null;
+      this.chooseCard(selected);
+    }
+
+    this.syncTimeScale();
+  }
+
+  chooseCard(index: number): boolean {
+    if (!chooseCard(this.state.run, this.state.player, index)) {
+      return false;
+    }
+    this.pendingCard = null;
+    this.syncTimeScale();
+    return true;
+  }
+
+  drainEvents(): GameEvent[] {
+    const events = [...this.state.run.events];
+    this.state.run.events.length = 0;
+    return events;
+  }
+
+  restart(): void {
+    this.state.player = createPlayer(this.world, this.config);
+    this.state.run = createRun(this.runSeed, this.state.player);
+    this.state.tick = 0;
+    this.state.elapsed = 0;
+    this.pendingJump = false;
+    this.pendingCard = null;
+    this.paused = false;
+    this.loop.reset();
+    this.loop.setTimeScale(1);
+  }
+
+  private syncTimeScale(): void {
+    this.loop.setTimeScale(
+      this.paused || this.state.run.phase !== 'playing' ? 0 : 1,
+    );
   }
 }
