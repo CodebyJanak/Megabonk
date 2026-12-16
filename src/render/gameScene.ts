@@ -5,12 +5,13 @@ import {
 } from '../sim/camera';
 import type { GameState } from '../core/game';
 import { BIOMES } from '../world/biomes';
-import type { BoxCollider, Prop, World } from '../world/types';
+import type { BoxCollider, Prop, Vec3, World } from '../world/types';
 
 export interface GameScene {
   render(state: GameState, alpha: number): void;
   resize(width: number, height: number): void;
   setSpeedVisible(visible: boolean): void;
+  project(position: Vec3): { x: number; y: number; visible: boolean };
   dispose(): void;
 }
 
@@ -185,6 +186,10 @@ export function createGameScene(canvas: HTMLCanvasElement, world: World): GameSc
   playerGroup.add(face);
   scene.add(playerGroup);
 
+  let viewWidth = 1;
+  let viewHeight = 1;
+  const projected = new THREE.Vector3();
+
   const speedBadge = document.createElement('div');
   speedBadge.className = 'speed-badge';
   speedBadge.textContent = 'SPEED 0.0';
@@ -195,6 +200,8 @@ export function createGameScene(canvas: HTMLCanvasElement, world: World): GameSc
     const h = Math.max(1, heightPixels);
     renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
     renderer.setSize(w, h, false);
+    viewWidth = w;
+    viewHeight = h;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   };
@@ -224,6 +231,14 @@ export function createGameScene(canvas: HTMLCanvasElement, world: World): GameSc
     resize,
     setSpeedVisible(visible: boolean): void {
       speedBadge.hidden = !visible;
+    },
+    project(position: Vec3): { x: number; y: number; visible: boolean } {
+      projected.set(position.x, position.y, position.z).project(camera);
+      return {
+        x: (projected.x * 0.5 + 0.5) * viewWidth,
+        y: (-projected.y * 0.5 + 0.5) * viewHeight,
+        visible: projected.z >= -1 && projected.z <= 1,
+      };
     },
     dispose(): void {
       speedBadge.remove();

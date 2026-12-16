@@ -6,6 +6,10 @@ import { SaveStore, createBrowserStorage } from './core/save';
 import { createGameScene } from './render/gameScene';
 import { createMoveConfig } from './sim/player';
 import { createDebugHud } from './ui/debug';
+import { createCombatHud } from './ui/hud';
+import { createCardPicker } from './ui/cards';
+import { createSummary } from './ui/summary';
+import { createDamageNumbers } from './ui/damageNumbers';
 import { isBiomeId } from './world/biomes';
 import { createGymWorld } from './world/gym';
 import { createWorld } from './world/terrain';
@@ -42,10 +46,16 @@ const initialSave = save.load();
 const gameScene = createGameScene(canvas, world);
 gameScene.setSpeedVisible(initialSave.settings.showSpeed);
 const hud = createDebugHud(uiRoot);
+const combatHud = createCombatHud(uiRoot);
+const cardPicker = createCardPicker(uiRoot);
+const summary = createSummary(uiRoot);
+const damageNumbers = createDamageNumbers(uiRoot);
 
 let frames = 0;
 let fps = 0;
 let lastFpsAt = performance.now();
+let lastRenderAt = performance.now();
+let overlayWasVisible = false;
 
 const game = new Game({
   input,
@@ -53,7 +63,45 @@ const game = new Game({
   world,
   moveConfig,
   onRender: (state) => {
+    const frameNow = performance.now();
+    const frameDt = Math.min(0.1, Math.max(0, (frameNow - lastRenderAt) / 1000));
+    lastRenderAt = frameNow;
+
     gameScene.render(state, 0);
+    combatHud.update(state);
+
+    for (const event of game.drainEvents()) {
+      if (event.type === 'damage') {
+        const amount = Math.max(1, Math.round(event.amount));
+        damageNumbers.spawn(
+          event.target === 'player' ? `-${amount}` : String(amount),
+          event.position,
+          event.target,
+          event.crit,
+        );
+      }
+    }
+    damageNumbers.update(frameDt, gameScene.project);
+
+    const terminal = state.run.phase === 'dead' || state.run.phase === 'won';
+    if (state.run.phase === 'levelup') {
+      cardPicker.show(state.run.offers, (index) => {
+        game.chooseCard(index);
+      });
+    } else {
+      cardPicker.hide();
+    }
+    if (terminal) {
+      summary.show(state.run, () => game.restart());
+    } else {
+      summary.hide();
+    }
+
+    const overlayVisible = cardPicker.visible || summary.visible;
+    if (overlayVisible && !overlayWasVisible && document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+    overlayWasVisible = overlayVisible;
 
     frames += 1;
     const now = performance.now();
@@ -79,8 +127,12 @@ const game = new Game({
           `wall     ${player.wallContact}`,
           `climb    ${player.wallClimbing}`,
           `jumps    ${player.jumpsRemaining}`,
-          `health   ${player.health}`,
-          `fall dmg ${player.lastFallDamage}`,
+          `health   ${player.health.toFixed(0)}/${player.maxHealth.toFixed(0)}`,
+          `phase    ${state.run.phase}`,
+          `level    ${state.run.level}  xp ${state.run.xp.toFixed(1)}/${state.run.xpToNext.toFixed(1)}`,
+          `kills    ${state.run.kills}`,
+          `enemies  ${state.run.enemyPool.activeCount}`,
+          `boss     ${state.run.bossId ?? '-'}`,
           `fps      ${fps.toFixed(1)}`,
         ].join('\n'),
       );
@@ -105,5 +157,5 @@ canvas.addEventListener('click', () => {
 const hint = document.createElement('div');
 hint.className = 'hint';
 hint.textContent =
-  'Click to lock mouse · WASD move · Space jump · Shift slide · R reset · Esc pause · ` debug · ?map=gym';
+  'Click to lock · WASD move · Space jump · Shift slide · 1–3 choose · R restart · Esc pause · ` debug';
 uiRoot.appendChild(hint);
