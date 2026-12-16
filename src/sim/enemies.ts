@@ -251,6 +251,40 @@ export function moveEnemy(
   enemy.position.y = world.heightAt(enemy.position.x, enemy.position.z) + enemy.radius * 0.5;
 }
 
+export interface EnemyActionSink {
+  damagePlayer(amount: number): void;
+  fireProjectile(enemy: EnemyState, direction: Vec3): void;
+}
+
+export function stepEnemyAction(
+  enemy: EnemyState,
+  playerPosition: Vec3,
+  dt: number,
+  sink: EnemyActionSink,
+): void {
+  if (!enemy.active) {
+    return;
+  }
+
+  enemy.attackTimer = Math.max(0, enemy.attackTimer - dt);
+  const dx = playerPosition.x - enemy.position.x;
+  const dz = playerPosition.z - enemy.position.z;
+  const distance = Math.hypot(dx, dz);
+
+  if (enemy.ranged && distance > 2.5 && distance <= 14 && enemy.attackTimer <= 0) {
+    const direction =
+      distance > 1e-5
+        ? { x: dx / distance, y: 0, z: dz / distance }
+        : { x: 1, y: 0, z: 0 };
+    sink.fireProjectile(enemy, direction);
+    enemy.attackTimer = 2.2;
+  }
+
+  if (distance <= enemy.radius + 0.45) {
+    sink.damagePlayer(enemy.contactDamage);
+  }
+}
+
 export function knockbackEnemy(enemy: EnemyState, from: Vec3, force: number): void {
   const dx = enemy.position.x - from.x;
   const dz = enemy.position.z - from.z;
