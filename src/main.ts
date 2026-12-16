@@ -10,6 +10,7 @@ import { createCombatHud } from './ui/hud';
 import { createCardPicker } from './ui/cards';
 import { createSummary } from './ui/summary';
 import { createDamageNumbers } from './ui/damageNumbers';
+import { createSfx } from './audio/sfx';
 import { isBiomeId } from './world/biomes';
 import { createGymWorld } from './world/gym';
 import { createWorld } from './world/terrain';
@@ -43,6 +44,10 @@ input.attach();
 
 const save = new SaveStore(createBrowserStorage());
 const initialSave = save.load();
+const sfx = createSfx(initialSave.settings);
+const unlockAudio = (): void => sfx.unlock();
+window.addEventListener('pointerdown', unlockAudio, { once: true });
+window.addEventListener('keydown', unlockAudio, { once: true });
 const gameScene = createGameScene(canvas, world);
 gameScene.setSpeedVisible(initialSave.settings.showSpeed);
 const hud = createDebugHud(uiRoot);
@@ -70,7 +75,9 @@ const game = new Game({
     gameScene.render(state, 0);
     combatHud.update(state);
 
-    for (const event of game.drainEvents()) {
+    const events = game.drainEvents();
+    sfx.playEvents(events);
+    for (const event of events) {
       if (event.type === 'damage') {
         const amount = Math.max(1, Math.round(event.amount));
         damageNumbers.spawn(

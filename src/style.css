@@ -308,7 +308,9 @@ body {
   color: #ffe0b0;
   font-size: 14px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  user-select: none;
   will-change: transform, opacity;
 }
 

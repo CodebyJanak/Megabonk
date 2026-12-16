@@ -6,6 +6,7 @@ import {
 import type { GameState } from '../core/game';
 import { BIOMES } from '../world/biomes';
 import type { BoxCollider, Prop, Vec3, World } from '../world/types';
+import { createEntityView } from './entityView';
 
 export interface GameScene {
   render(state: GameState, alpha: number): void;
@@ -188,7 +189,7 @@ export function createGameScene(canvas: HTMLCanvasElement, world: World): GameSc
 
   let viewWidth = 1;
   let viewHeight = 1;
-  const projected = new THREE.Vector3();
+  const entityView = createEntityView(scene, camera, () => ({ width: viewWidth, height: viewHeight }));
 
   const speedBadge = document.createElement('div');
   speedBadge.className = 'speed-badge';
@@ -223,6 +224,7 @@ export function createGameScene(canvas: HTMLCanvasElement, world: World): GameSc
       const safe = collisionAwareCamera(target, desired, world);
       camera.position.set(safe.x, safe.y, safe.z);
       camera.lookAt(target.x, target.y, target.z);
+      entityView.sync(state);
 
       const speed = Math.hypot(player.velocity.x, player.velocity.z);
       speedBadge.textContent = `SPEED ${speed.toFixed(1)}`;
@@ -233,14 +235,10 @@ export function createGameScene(canvas: HTMLCanvasElement, world: World): GameSc
       speedBadge.hidden = !visible;
     },
     project(position: Vec3): { x: number; y: number; visible: boolean } {
-      projected.set(position.x, position.y, position.z).project(camera);
-      return {
-        x: (projected.x * 0.5 + 0.5) * viewWidth,
-        y: (-projected.y * 0.5 + 0.5) * viewHeight,
-        visible: projected.z >= -1 && projected.z <= 1,
-      };
+      return entityView.project(position);
     },
     dispose(): void {
+      entityView.dispose();
       speedBadge.remove();
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
