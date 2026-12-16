@@ -67,6 +67,18 @@ describe('run lifecycle', () => {
     expect(runTwo.phase).toBe('dead');
   });
 
+  it('spawns and tracks the boss through the director', () => {
+    const player = makePlayer();
+    const run = createRun(1, player);
+    run.director.elapsed = 599.99;
+    stepRun(run, player, 0.1, world);
+    expect(run.bossId).not.toBeNull();
+    expect(run.boss).not.toBeNull();
+    expect(run.boss!.bossId).toBe(run.bossId);
+    const boss = run.enemyPool.find(run.bossId!);
+    expect(boss?.tier).toBe('boss');
+  });
+
   it('creates a fresh run on restart', () => {
     const player = makePlayer();
     const run = createRun(1, player);

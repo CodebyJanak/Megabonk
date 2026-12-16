@@ -13,6 +13,8 @@ import { spawnProjectile, type ProjectileContext } from './projectiles';
 import { stepHazards, stepProjectiles, stepWeapons, type WeaponSlot } from './weapons';
 import { generateOffers, applyCard } from './cards';
 import { spawnGem, updateGems, type XpGem } from './xp';
+import { createDirector, stepDirector, type DirectorState } from './director';
+import { createBossState, stepBoss, type BossState } from './boss';
 
 export type RunPhase = 'playing' | 'levelup' | 'dead' | 'won';
 
@@ -32,6 +34,8 @@ export interface RunState extends ProjectileContext {
   weaponSlots: WeaponSlot[];
   bossId: number | null;
   bossDefeated: boolean;
+  boss: BossState | null;
+  director: DirectorState;
   stage: typeof STAGE_VERDANT_T1;
 }
 
@@ -66,6 +70,8 @@ export function createRun(seed: number, player: PlayerState): RunState {
     gems: [],
     bossId: null,
     bossDefeated: false,
+    boss: null,
+    director: createDirector(STAGE_VERDANT_T1),
     stage: STAGE_VERDANT_T1,
   };
 
@@ -149,6 +155,12 @@ export function stepRun(run: RunState, player: PlayerState, dt: number, world: W
   run.playerLevel = run.level;
   run.damageCooldown = Math.max(0, run.damageCooldown - dt);
 
+  const spawnedBoss = stepDirector(run.director, run, player.position, dt, world);
+  if (spawnedBoss) {
+    run.bossId = spawnedBoss.id;
+    run.boss = createBossState(spawnedBoss.id);
+  }
+
   stepWeapons(run, player.position, dt, world);
   stepProjectiles(run, player, dt, world);
   stepHazards(run, dt, world);
@@ -164,6 +176,13 @@ export function stepRun(run: RunState, player: PlayerState, dt: number, world: W
     tickStatuses(run, enemy, dt);
     if (!enemy.active) {
       return;
+    }
+
+    if (run.boss && enemy.id === run.bossId && enemy.statuses.stunRemaining <= 0) {
+      stepBoss(run, run.boss, enemy, player, dt);
+      if (!enemy.active) {
+        return;
+      }
     }
 
     const neighbors = hash.queryCircle(
