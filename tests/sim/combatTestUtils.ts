@@ -6,6 +6,8 @@ import type { EnemyState } from '../../src/sim/enemies';
 import type { PlayerState } from '../../src/sim/player';
 import type { GameEvent } from '../../src/sim/events';
 import type { DamageContext } from '../../src/sim/damage';
+import type { WeaponContext, WeaponSlot } from '../../src/sim/weapons';
+import type { WeaponId } from '../../src/data/types';
 
 export interface TestContext extends DamageContext {
   onKill?: (enemy: EnemyState) => void;
@@ -95,5 +97,24 @@ export function makePlayer(position: { x: number; z: number } = { x: 0, z: 0 }):
     lastFallDamage: 0,
     facingYaw: 0,
     fallStartY: 0,
+  };
+}
+
+
+export function makeWeaponContext(
+  weaponIds: WeaponId[],
+  enemies: EnemyState[],
+  playerLevel = 1,
+): WeaponContext {
+  const context = makeContext();
+  return {
+    ...context,
+    playerLevel,
+    enemies,
+    weaponSlots: weaponIds.map(
+      (weaponId): WeaponSlot => ({ weaponId, level: 1, cooldown: 0 }),
+    ),
+    projectiles: [],
+    hazards: [],
   };
 }
