@@ -1,6 +1,6 @@
 # Hopocalypse Content Matrix
 
-**Status:** Phase 3 slice defined; full roster remains Phase 4–5 work.
+**Status:** Phase 3 slice implemented and playable; full roster remains Phase 4–5 work.
 **Baseline:** Public mechanics reference v1.0.69. All names and copy below are original.
 
 ## Phase 3 Playable Slice
@@ -67,6 +67,12 @@
 | 7:00 | Second Hollow Warden |
 | 9:00 | Final swarm |
 | 10:00 | Rootbound Colossus |
+
+### Phase 3 QA notes
+
+- Brambleling pressure now ramps at 2:00, 5:30, and 9:00 to match the timeline.
+- Rootbound Colossus armor is tuned to 4 so its halved boss effectiveness supports a roughly one-minute endgame fight.
+- The seeded accelerated full-run test reaches both Hollow Wardens, the boss, and a win before 12:00 elapsed.
 
 ## Full Roster Backlog
 

@@ -80,7 +80,7 @@ export const ENEMIES: readonly EnemyDef[] = [
     radius: 2,
     contactDamage: 25,
     xp: 200,
-    armor: 20,
+    armor: 4,
     color: 0x8e572f,
     scale: 3.4,
     ranged: false,
