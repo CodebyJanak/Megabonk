@@ -1,24 +1,20 @@
 # Hopocalypse
 
-**A browser-based 3D roguelite survivors game built around momentum.**
+Hopocalypse is a 3D roguelite survivors game that runs in the browser. You hop and slide through a cursed forest while your weapons fire on their own, collecting XP and stacking upgrades until a boss shows up at the ten-minute mark. There's nothing to install.
 
-Bunny-hop across cursed biomes, slide down slopes, and shred swarms of monsters with auto-attacking weapons. Level up, stack passives, and topple multi-phase bosses in a ten-minute run that plays entirely in your browser.
+[Play the latest build](https://codebyjanak.github.io/Megabonk/). You'll want a keyboard and mouse.
 
-[**Play the latest build →**](https://codebyjanak.github.io/Megabonk/)
+This is a fan project inspired by Megabonk. The loop is similar on purpose; the code, characters, weapons, biomes, art, and audio are all original. Nothing was ripped or decompiled. It's built with TypeScript, Vite, and Three.js, with no game engine.
 
-Built with TypeScript, Vite, and Three.js. No game engine, no installs.
+## What's playable right now
 
-> Fan-inspired, clean-room project. No third-party game code, models, textures, audio, or names are used.
+The build covers one full run on Verdant Reach. You play as Vesper, start with Cinderbolt, and can carry four weapons. A run lasts ten minutes: fight swarms, collect XP, pick cards, and finish with the Rootbound Colossus. Two Hollow Warden minibosses show up at 4:30 and 7:00.
 
-## Features
+There are seven weapons (Cinderbolt, Verdict Arc, Stormchain, Ember Wake, Stone Halo, Rattle Skip, Thornshot) with three levels each, and eight passives that stack five times: Whetstone, Quickhand, Keen Eye, Deep Cut, Iron Heart, Barkskin, Featherstep, and Lodestone. The passives cover damage, attack speed, crit chance and damage, health, armor, move speed, and pickup range.
 
-- **Movement-first combat** — momentum-based bunny hopping, slope slides, coyote time, jump buffering, air strafing, wall climbing, momentum shifts, and fall damage you can cancel with a well-timed slide.
-- **Survivors-style runs** — survive a 10-minute Verdant Reach run as swarms ramp up, minibosses interrupt the grind, and a multi-phase boss closes the stage.
-- **Weapons that play themselves** — Cinderbolt, Verdict Arc, Stormchain, Ember Wake, Stone Halo, Rattle Skip, and Thornshot, each with distinct behavior and three levels.
-- **Eight stackable passives** — damage, attack speed, crit chance, crit damage, health, armor, move speed, and pickup range.
-- **Deterministic worlds** — seeded terrain, props, and spawns across Verdant Reach, Sunscar Dunes, and Mourning Hollow.
-- **Juicy feedback** — floating damage numbers, boss telegraphs, hit flashes, pooled entity rendering, and synthesized Web Audio cues.
-- **Runs anywhere** — fixed 60 Hz simulation, render interpolation, keyboard + mouse controls, pointer lock, and `localStorage` saves.
+Movement is the main idea. Bunny hops, slope slides, coyote time, jump buffering, air strafing, and fall damage you can cancel with a slide. Wall climbing and momentum shift are implemented but off by default; the dev traits below turn them on.
+
+Runs are seeded, so terrain, props, and spawns repeat for the same seed. The rest is familiar survivors territory: level-up cards, floating damage numbers, boss telegraphs, a win/loss summary, and synthesized audio. The simulation runs at a fixed 60 Hz with interpolated rendering, and saves live in `localStorage`.
 
 ## Controls
 
@@ -27,15 +23,17 @@ Built with TypeScript, Vite, and Three.js. No game engine, no installs.
 | `WASD` | Move |
 | Mouse | Look |
 | `Space` | Jump |
-| `Shift` | Slide |
-| `1`–`3` | Choose a level-up card |
+| `Shift` / `Ctrl` / `C` | Slide |
+| `1`–`3` (numpad works too) | Choose a level-up card |
 | `R` | Restart run |
 | `Esc` | Pause |
 | `` ` `` | Toggle debug HUD |
 
 Audio unlocks on your first click or key press. Click the canvas to lock the pointer.
 
-## Run Locally
+## Run it locally
+
+You need Node 18 or newer.
 
 ```bash
 git clone https://github.com/CodebyJanak/Megabonk.git
@@ -46,26 +44,31 @@ npm run dev
 
 Open the printed local URL and click the canvas to play.
 
-### Checks
+### Tests and builds
 
-```bash
-npm run typecheck   # TypeScript
-npm test            # Vitest suite (simulation, combat, world, UI)
-npm run build       # production bundle
-```
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | Type-checks the project with `tsc --noEmit` |
+| `npm test` | Runs the Vitest suite once |
+| `npm run test:watch` | Runs the tests in watch mode |
+| `npm run build` | Builds the production bundle into `dist/` |
+| `npm run preview` | Serves the production build locally |
 
-### Dev Routes
+### Dev URLs
 
-Append query parameters to the local URL to jump into specific scenarios:
+Add these to the local URL to jump into specific scenarios:
 
-| URL | What it does |
+| Parameter | What it does |
 | --- | --- |
 | `?map=gym` | Movement gym with a wall, downhill ramp, water, and mud |
-| `?map=verdant` \| `sunscar` \| `mourning` | Pick a biome |
-| `?seed=1234` | Deterministic world seed |
-| `?traits=climb,shift&jumps=1` | Enable wall climb, momentum shift, and extra jumps |
+| `?map=verdant`, `sunscar`, or `mourning` | Picks the biome (default: `verdant`) |
+| `?seed=1234` | Sets the world seed (default: `1337`) |
+| `?traits=climb,shift` | Enables the wall climb and momentum shift movement traits |
+| `?jumps=2` | Gives you extra jumps, up to 3 |
 
-## Project Structure
+You can combine them, for example `?traits=climb,shift&jumps=1`.
+
+## Project layout
 
 ```
 src/
@@ -80,21 +83,19 @@ tests/      Vitest coverage mirroring src/
 docs/       design spec, roadmap, phase plans, content matrix
 ```
 
-The simulation is fully decoupled from rendering: `src/sim` is headless and deterministic, which is what makes seeded runs and full-run tests possible.
+Rendering only reads from the simulation, so `src/sim` can run headless in tests. That's what makes seeded runs reproducible and full-run tests possible.
 
 ## Status
 
-**Phase 3 — Combat Vertical Slice.**
-
-The current build includes a complete playable Verdant Reach Tier 1 run: Vesper with Cinderbolt and four weapon slots, four standard enemy types, two Hollow Warden minibosses, the Rootbound Colossus boss, XP gems, card level-ups, and a win/loss summary.
+The game is at Phase 3, the combat vertical slice. Verdant Reach is the only playable stage so far. Sunscar Dunes and Mourning Hollow exist in the world generator, but they aren't full stages yet.
 
 The earlier Phase 5 prototype is archived on branch `legacy/phase5` and tag `archive/phase5`.
 
 ### Roadmap
 
-- **Phase 4** — full roster (21 characters, 29 weapons), tomes, items, rarities, shrines, chests, secrets, quests, and meta progression.
-- **Phase 5** — Sunscar Dunes and Mourning Hollow stages, full enemy rosters, multi-stage routes.
-- **Later** — original models, animation, final VFX, music, and UI skin.
+- **Phase 4:** the full roster (21 characters and 29 weapons), plus tomes, items, rarities, shrines, chests, secrets, quests, and meta progression.
+- **Phase 5:** Sunscar Dunes and Mourning Hollow as full stages, complete enemy rosters, and multi-stage routes.
+- **Later:** original models, animation, final VFX, music, and a UI skin.
 
 See [`docs/content-matrix.md`](docs/content-matrix.md) for the full content backlog.
 
@@ -102,11 +103,11 @@ See [`docs/content-matrix.md`](docs/content-matrix.md) for the full content back
 
 - [Design spec](docs/superpowers/specs/2026-12-15-hopocalypse-design.md)
 - [Roadmap](docs/superpowers/plans/2026-12-15-hopocalypse-roadmap.md)
-- [Phase 1 — Foundation](docs/superpowers/plans/2026-12-15-phase-1-foundation.md)
-- [Phase 2 — World & Movement](docs/superpowers/plans/2026-12-15-phase-2-world-movement.md)
-- [Phase 3 — Combat Vertical Slice](docs/superpowers/plans/2026-12-16-phase-3-combat-vertical-slice.md)
+- [Phase 1: Foundation](docs/superpowers/plans/2026-12-15-phase-1-foundation.md)
+- [Phase 2: World and Movement](docs/superpowers/plans/2026-12-15-phase-2-world-movement.md)
+- [Phase 3: Combat Vertical Slice](docs/superpowers/plans/2026-12-16-phase-3-combat-vertical-slice.md)
 - [Content matrix](docs/content-matrix.md)
 
 ## Deployment
 
-Pushes to `main` build and deploy to GitHub Pages via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). CI runs typecheck, tests, and build on pull requests.
+Pushing to `main` builds the game and deploys it to GitHub Pages through [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). You can also run that workflow manually. CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the type check, tests, and production build on every push to `main` and on pull requests.
